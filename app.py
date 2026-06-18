@@ -205,7 +205,7 @@ class DellECSManagerApp(ctk.CTk):
                 aws_access_key_id=access,
                 aws_secret_access_key=secret,
                 verify=verify,
-                config=Config(signature_version='s3v4')
+                config=Config(signature_version='s3v4', s3={'addressing_style': 'path'})
             )
             # Test léger des permissions
             client.list_buckets()
@@ -224,7 +224,7 @@ class DellECSManagerApp(ctk.CTk):
                 's3',
                 endpoint_url=endpoint,
                 verify=verify,
-                config=Config(signature_version='s3v4')
+                config=Config(signature_version='s3v4', s3={'addressing_style': 'path'})
             )
             client.list_buckets()
             self.s3_client = client
