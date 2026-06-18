@@ -83,7 +83,7 @@ class DellECSManagerApp(ctk.CTk):
     def init_sidebar(self):
         sidebar = ctk.CTkFrame(self, width=280, corner_radius=0)
         sidebar.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
-        sidebar.grid_rowconfigure(16, weight=1) # Pousse le bas
+        sidebar.grid_rowconfigure(18, weight=1) # Pousse le bas
         
         # Titre sidebar
         title_label = ctk.CTkLabel(sidebar, text="🔌 CONNEXION", font=ctk.CTkFont(family="Outfit", size=18, weight="bold"))
@@ -109,7 +109,7 @@ class DellECSManagerApp(ctk.CTk):
         self.ssl_checkbox = ctk.CTkCheckBox(sidebar, text="Vérifier les certificats SSL", variable=self.ssl_verify_var)
         self.ssl_checkbox.grid(row=4, column=0, padx=20, pady=10, sticky="w")
         
-        # --- Nouveaux Paramètres de compatibilité ---
+        # --- Paramètres de compatibilité S3 ---
         # Version de la signature S3
         lbl_sig = ctk.CTkLabel(sidebar, text="Version de Signature S3 :", font=ctk.CTkFont(size=11, weight="bold"))
         lbl_sig.grid(row=5, column=0, padx=20, pady=(5, 2), sticky="w")
@@ -120,23 +120,29 @@ class DellECSManagerApp(ctk.CTk):
         # Région (Optionnelle)
         lbl_region = ctk.CTkLabel(sidebar, text="Région (Optionnel) :", font=ctk.CTkFont(size=11, weight="bold"))
         lbl_region.grid(row=7, column=0, padx=20, pady=(5, 2), sticky="w")
-        self.region_entry = ctk.CTkEntry(sidebar, placeholder_text="Ex: ecs ou us-east-1")
+        self.region_entry = ctk.CTkEntry(sidebar, placeholder_text="Ex: us-east-1")
         self.region_entry.grid(row=8, column=0, padx=20, pady=5, sticky="ew")
+
+        # Namespace Dell ECS (Optionnel)
+        lbl_namespace = ctk.CTkLabel(sidebar, text="Namespace (Auto-formate user@ns) :", font=ctk.CTkFont(size=11, weight="bold"))
+        lbl_namespace.grid(row=9, column=0, padx=20, pady=(5, 2), sticky="w")
+        self.namespace_entry = ctk.CTkEntry(sidebar, placeholder_text="Ex: mon-namespace")
+        self.namespace_entry.grid(row=10, column=0, padx=20, pady=5, sticky="ew")
         
         # --- Zone Dynamique ---
         # Access Key
         self.lbl_access = ctk.CTkLabel(sidebar, text="Access Key ID :", font=ctk.CTkFont(size=11, weight="bold"))
-        self.lbl_access.grid(row=9, column=0, padx=20, pady=(5, 2), sticky="w")
+        self.lbl_access.grid(row=11, column=0, padx=20, pady=(5, 2), sticky="w")
         self.access_key_entry = ctk.CTkEntry(sidebar, placeholder_text="Votre clé d'accès")
         self.access_key_entry.insert(0, os.environ.get("AWS_ACCESS_KEY_ID", ""))
-        self.access_key_entry.grid(row=10, column=0, padx=20, pady=5, sticky="ew")
+        self.access_key_entry.grid(row=12, column=0, padx=20, pady=5, sticky="ew")
         
         # Secret Key
         self.lbl_secret = ctk.CTkLabel(sidebar, text="Secret Access Key :", font=ctk.CTkFont(size=11, weight="bold"))
-        self.lbl_secret.grid(row=11, column=0, padx=20, pady=(5, 2), sticky="w")
+        self.lbl_secret.grid(row=13, column=0, padx=20, pady=(5, 2), sticky="w")
         self.secret_key_entry = ctk.CTkEntry(sidebar, placeholder_text="Clé secrète", show="*")
         self.secret_key_entry.insert(0, os.environ.get("AWS_SECRET_ACCESS_KEY", ""))
-        self.secret_key_entry.grid(row=12, column=0, padx=20, pady=5, sticky="ew")
+        self.secret_key_entry.grid(row=14, column=0, padx=20, pady=5, sticky="ew")
         
         # --- Zone Profil local (Masquée par défaut) ---
         self.lbl_profile = ctk.CTkLabel(sidebar, text="Choisir le Profil AWS :", font=ctk.CTkFont(size=11, weight="bold"))
@@ -145,15 +151,15 @@ class DellECSManagerApp(ctk.CTk):
         
         # Bouton Connexion
         self.connect_btn = ctk.CTkButton(sidebar, text="Se Connecter", command=self.handle_connection, font=ctk.CTkFont(weight="bold"))
-        self.connect_btn.grid(row=13, column=0, padx=20, pady=20, sticky="ew")
+        self.connect_btn.grid(row=15, column=0, padx=20, pady=20, sticky="ew")
         
         # Status Label
         self.conn_status_label = ctk.CTkLabel(sidebar, text="Déconnecté", text_color="#ef4444", font=ctk.CTkFont(size=12, weight="bold"))
-        self.conn_status_label.grid(row=14, column=0, padx=20, pady=10, sticky="ew")
+        self.conn_status_label.grid(row=16, column=0, padx=20, pady=10, sticky="ew")
         
         # Aide réseau en bas de la sidebar
         help_box = ctk.CTkFrame(sidebar, fg_color="transparent", border_width=1, border_color="#1e293b")
-        help_box.grid(row=15, column=0, padx=20, pady=10, sticky="ew")
+        help_box.grid(row=17, column=0, padx=20, pady=10, sticky="ew")
         lbl_help = ctk.CTkLabel(help_box, text="🌐 Ports Dell ECS\nHTTP : 9020 | HTTPS : 9021\n\n🛡️ verify=False désactive SSL\npour les certificats auto-signés.", 
                                 font=ctk.CTkFont(size=10), justify="left")
         lbl_help.pack(padx=10, pady=10)
@@ -164,18 +170,18 @@ class DellECSManagerApp(ctk.CTk):
             self.lbl_profile.grid_forget()
             self.profile_select.grid_forget()
             
-            self.lbl_access.grid(row=9, column=0, padx=20, pady=(5, 2), sticky="w")
-            self.access_key_entry.grid(row=10, column=0, padx=20, pady=5, sticky="ew")
-            self.lbl_secret.grid(row=11, column=0, padx=20, pady=(5, 2), sticky="w")
-            self.secret_key_entry.grid(row=12, column=0, padx=20, pady=5, sticky="ew")
+            self.lbl_access.grid(row=11, column=0, padx=20, pady=(5, 2), sticky="w")
+            self.access_key_entry.grid(row=12, column=0, padx=20, pady=5, sticky="ew")
+            self.lbl_secret.grid(row=13, column=0, padx=20, pady=(5, 2), sticky="w")
+            self.secret_key_entry.grid(row=14, column=0, padx=20, pady=5, sticky="ew")
         else:
             self.lbl_access.grid_forget()
             self.access_key_entry.grid_forget()
             self.lbl_secret.grid_forget()
             self.secret_key_entry.grid_forget()
             
-            self.lbl_profile.grid(row=9, column=0, padx=20, pady=(5, 2), sticky="w")
-            self.profile_select.grid(row=10, column=0, padx=20, pady=5, sticky="ew")
+            self.lbl_profile.grid(row=11, column=0, padx=20, pady=(5, 2), sticky="w")
+            self.profile_select.grid(row=12, column=0, padx=20, pady=5, sticky="ew")
 
     # ----------------- LOGIQUE DE CONNEXION -----------------
     def handle_connection(self):
@@ -186,6 +192,9 @@ class DellECSManagerApp(ctk.CTk):
         region = self.region_entry.get().strip()
         if not region:
             region = None
+        namespace = self.namespace_entry.get().strip()
+        if not namespace:
+            namespace = None
         
         # Si déjà connecté, le bouton sert à se déconnecter
         if self.s3_client is not None:
@@ -204,7 +213,7 @@ class DellECSManagerApp(ctk.CTk):
                 return
                 
             # Lancement de la connexion dans un thread pour ne pas geler l'UI
-            t = threading.Thread(target=self.thread_connect, args=(endpoint, access_key, secret_key, verify_ssl, sig_version, region))
+            t = threading.Thread(target=self.thread_connect, args=(endpoint, access_key, secret_key, verify_ssl, sig_version, region, namespace))
             t.start()
         else:
             profile = self.profile_select.get()
@@ -212,10 +221,10 @@ class DellECSManagerApp(ctk.CTk):
                 messagebox.showerror("Profil manquant", "Veuillez configurer ou choisir un profil valide.")
                 self.connect_btn.configure(state="normal", text="Se Connecter")
                 return
-            t = threading.Thread(target=self.thread_connect_profile, args=(profile, endpoint, verify_ssl, sig_version, region))
+            t = threading.Thread(target=self.thread_connect_profile, args=(profile, endpoint, verify_ssl, sig_version, region, namespace))
             t.start()
 
-    def thread_connect(self, endpoint, access, secret, verify, sig_version, region):
+    def thread_connect(self, endpoint, access, secret, verify, sig_version, region, namespace):
         try:
             config_params = {'s3': {'addressing_style': 'path'}}
             if sig_version == "Signature v4":
@@ -225,10 +234,15 @@ class DellECSManagerApp(ctk.CTk):
                 
             config = Config(**config_params)
             
+            # Formatage automatique de la clé d'accès au format user@namespace si requis
+            effective_access = access
+            if namespace and '@' not in access:
+                effective_access = f"{access}@{namespace}"
+            
             client_kwargs = {
                 'service_name': 's3',
                 'endpoint_url': endpoint,
-                'aws_access_key_id': access,
+                'aws_access_key_id': effective_access,
                 'aws_secret_access_key': secret,
                 'verify': verify,
                 'config': config
@@ -237,6 +251,12 @@ class DellECSManagerApp(ctk.CTk):
                 client_kwargs['region_name'] = region
                 
             client = boto3.client(**client_kwargs)
+            
+            if namespace:
+                def add_namespace_header(request, **kwargs):
+                    request.headers['x-emc-namespace'] = namespace
+                client.meta.events.register('before-sign.s3', add_namespace_header)
+                
             # Test léger des permissions
             client.list_buckets()
             self.s3_client = client
@@ -247,7 +267,7 @@ class DellECSManagerApp(ctk.CTk):
         except Exception as e:
             self.after(0, self.connection_failed, f"Erreur : {str(e)}")
 
-    def thread_connect_profile(self, profile, endpoint, verify, sig_version, region):
+    def thread_connect_profile(self, profile, endpoint, verify, sig_version, region, namespace):
         try:
             session = boto3.Session(profile_name=profile)
             
@@ -269,6 +289,12 @@ class DellECSManagerApp(ctk.CTk):
                 client_kwargs['region_name'] = region
                 
             client = session.client(**client_kwargs)
+            
+            if namespace:
+                def add_namespace_header(request, **kwargs):
+                    request.headers['x-emc-namespace'] = namespace
+                client.meta.events.register('before-sign.s3', add_namespace_header)
+                
             client.list_buckets()
             self.s3_client = client
             self.verify_ssl = verify
