@@ -124,7 +124,7 @@ class DellECSManagerApp(ctk.CTk):
         self.region_entry.grid(row=8, column=0, padx=20, pady=5, sticky="ew")
 
         # Namespace Dell ECS (Optionnel)
-        lbl_namespace = ctk.CTkLabel(sidebar, text="Namespace (Auto-formate user@ns) :", font=ctk.CTkFont(size=11, weight="bold"))
+        lbl_namespace = ctk.CTkLabel(sidebar, text="Namespace Dell ECS (Optionnel) :", font=ctk.CTkFont(size=11, weight="bold"))
         lbl_namespace.grid(row=9, column=0, padx=20, pady=(5, 2), sticky="w")
         self.namespace_entry = ctk.CTkEntry(sidebar, placeholder_text="Ex: mon-namespace")
         self.namespace_entry.grid(row=10, column=0, padx=20, pady=5, sticky="ew")
@@ -234,14 +234,20 @@ class DellECSManagerApp(ctk.CTk):
                 
             config = Config(**config_params)
             
-            # Formatage automatique de la clé d'accès au format user@namespace si requis
+            # Formatage de l'access key si un namespace est fourni
+            effective_endpoint = endpoint
             effective_access = access
-            if namespace and '@' not in access:
-                effective_access = f"{access}@{namespace}"
+            if namespace:
+                from urllib.parse import urlparse
+                parsed = urlparse(endpoint)
+                hostname = parsed.hostname
+                if hostname and not hostname.startswith(f"{namespace}."):
+                    if '@' not in access:
+                        effective_access = f"{access}@{namespace}"
             
             client_kwargs = {
                 'service_name': 's3',
-                'endpoint_url': endpoint,
+                'endpoint_url': effective_endpoint,
                 'aws_access_key_id': effective_access,
                 'aws_secret_access_key': secret,
                 'verify': verify,
@@ -261,7 +267,7 @@ class DellECSManagerApp(ctk.CTk):
             client.list_buckets()
             self.s3_client = client
             self.verify_ssl = verify
-            self.after(0, self.connection_success, f"Connecté à {endpoint}")
+            self.after(0, self.connection_success, f"Connecté à {effective_endpoint}")
         except ClientError as e:
             self.after(0, self.connection_failed, f"Erreur API : {e.response['Error']['Message']}")
         except Exception as e:
@@ -279,9 +285,11 @@ class DellECSManagerApp(ctk.CTk):
                 
             config = Config(**config_params)
             
+            effective_endpoint = endpoint
+            
             client_kwargs = {
                 'service_name': 's3',
-                'endpoint_url': endpoint,
+                'endpoint_url': effective_endpoint,
                 'verify': verify,
                 'config': config
             }
